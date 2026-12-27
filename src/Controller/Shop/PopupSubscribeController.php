@@ -17,6 +17,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Component\Validator\Constraints\Email;
+use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -43,18 +44,6 @@ final class PopupSubscribeController
 
     public function __invoke(Request $request, int $id): Response
     {
-        // Rate limiting
-        $limiter = $this->rateLimiter instanceof RateLimiterFactory
-            ? $this->rateLimiter->create($request->getClientIp() ?? 'unknown')
-            : $this->rateLimiter;
-
-        if (false === $limiter->consume()->isAccepted()) {
-            return new JsonResponse(
-                ['error' => 'Too many requests. Please try again later.'],
-                Response::HTTP_TOO_MANY_REQUESTS,
-            );
-        }
-
         // CSRF validation
         $csrfToken = $request->headers->get('X-CSRF-Token', '');
         if (!$this->csrfTokenManager->isTokenValid(new CsrfToken('popup_subscribe', $csrfToken))) {
@@ -65,6 +54,9 @@ final class PopupSubscribeController
         }
 
         $data = json_decode($request->getContent(), true);
+        if (!\is_array($data)) {
+            $data = [];
+        }
 
         // Honeypot check — the "website" field must be absent or empty
         if (!empty($data['website'] ?? '')) {
@@ -75,22 +67,35 @@ final class PopupSubscribeController
         /** @var PopupCampaignInterface|null $campaign */
         $campaign = $this->popupCampaignRepository->find($id);
 
-        if (null === $campaign || !$campaign->isEnabled()) {
+        if (null === $campaign || !$campaign->isEnabled() || !$campaign->isEmailCaptureEnabled()) {
             // Generic success to prevent campaign ID enumeration
             return new JsonResponse(['success' => true]);
         }
 
-        $email = $data['email'] ?? '';
+        $email = \is_string($data['email'] ?? null) ? trim($data['email']) : '';
 
         $violations = $this->validator->validate($email, [
             new NotBlank(),
             new Email(),
+            new Length(max: 254),
         ]);
 
         if ($violations->count() > 0) {
             return new JsonResponse(
                 ['error' => 'Invalid email address.'],
                 Response::HTTP_BAD_REQUEST,
+            );
+        }
+
+        // Rate limiting — only well-formed submissions count against the limit
+        $limiter = $this->rateLimiter instanceof RateLimiterFactory
+            ? $this->rateLimiter->create($request->getClientIp() ?? 'unknown')
+            : $this->rateLimiter;
+
+        if (false === $limiter->consume()->isAccepted()) {
+            return new JsonResponse(
+                ['error' => 'Too many requests. Please try again later.'],
+                Response::HTTP_TOO_MANY_REQUESTS,
             );
         }
 
@@ -107,14 +112,6 @@ final class PopupSubscribeController
             return new JsonResponse(['success' => true]);
         }
 
-        // Mark as submitted
-        $this->cache->delete($cacheKey);
-        $this->cache->get($cacheKey, function (ItemInterface $item) {
-            $item->expiresAfter(86400);
-
-            return true;
-        });
-
         $this->eventDispatcher->dispatch(
             new GenericEvent($campaign, [
                 'email' => $email,
@@ -122,6 +119,14 @@ final class PopupSubscribeController
             ]),
             'sylius_popup.email_captured',
         );
+
+        // Mark as submitted only once the listeners have run, so a failed one can be retried
+        $this->cache->delete($cacheKey);
+        $this->cache->get($cacheKey, function (ItemInterface $item) {
+            $item->expiresAfter(86400);
+
+            return true;
+        });
 
         // Mark popup as shown server-side
         $this->popupRenderer->markShown($id);

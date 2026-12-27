@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Captured emails are subscribed to the Sylius newsletter by default (`sylius_popup.newsletter_subscription`)
+
+### Fixed
+- The plugin could not be installed: the subscribe controller's rate limiter was not wired, and the asset package had no version
+- Cart abandonment popups never showed, because the cart state was never passed to the storefront
+- Exit intent and cart abandonment now work on touch devices
+- Only one popup is open at a time; the next one waits for it to be closed
+- Invalid submissions no longer use up the email rate limit, a non-text email returns 400 instead of an error, and campaigns without email capture do not accept emails
+- An email is only marked as submitted after the listeners ran, so a failed one can be retried
+- Colors must be hex values, and long labels, codes and URLs are rejected instead of failing on save
+- A campaign already seen by the visitor no longer takes one of the three slots per page
+- Scroll depth works on pages shorter than the screen; blocked browser storage or a missing Clipboard API no longer break the popup
+- Shop routes only match real locale prefixes
+
 ## [2.0.0] - 2026-03-28
 
 ### Added

@@ -19,7 +19,8 @@ class PopupCampaignRepository extends EntityRepository implements PopupCampaignR
         $qb = $this->createQueryBuilder('pc')
             ->andWhere('pc.enabled = :enabled')
             ->setParameter('enabled', true)
-            ->orderBy('pc.priority', 'DESC');
+            ->orderBy('pc.priority', 'DESC')
+            ->addOrderBy('pc.id', 'ASC');
 
         // Match exact target page or 'all'
         $qb->andWhere('pc.targetPages = :targetPages OR pc.targetPages = :allPages')
@@ -30,9 +31,6 @@ class PopupCampaignRepository extends EntityRepository implements PopupCampaignR
         $qb->andWhere('pc.targetAudience = :targetAudience OR pc.targetAudience = :everyone')
             ->setParameter('targetAudience', $targetAudience->value)
             ->setParameter('everyone', TargetAudience::Everyone->value);
-
-        // Limit to prevent popup flooding
-        $qb->setMaxResults(3);
 
         return $qb->getQuery()->getResult();
     }

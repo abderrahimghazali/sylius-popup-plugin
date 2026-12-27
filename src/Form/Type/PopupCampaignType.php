@@ -30,6 +30,9 @@ final class PopupCampaignType extends AbstractType
 {
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        // These values are written into inline styles on the storefront
+        $hexColor = new Regex(pattern: '/^#[0-9a-f]{6}$/i', message: 'This value is not a valid hex color.');
+
         $builder
             // Content tab fields
             ->add('name', TextType::class, [
@@ -57,6 +60,7 @@ final class PopupCampaignType extends AbstractType
             ->add('ctaLabel', TextType::class, [
                 'label' => 'popup.form.cta_label',
                 'required' => false,
+                'constraints' => [new Length(max: 255)],
             ])
             ->add('ctaUrl', UrlType::class, [
                 'label' => 'popup.form.cta_url',
@@ -66,12 +70,14 @@ final class PopupCampaignType extends AbstractType
                         pattern: '/^https?:\/\//i',
                         message: 'Only http and https URLs are allowed.',
                     ),
+                    new Length(max: 512),
                 ],
             ])
             ->add('discountCode', TextType::class, [
                 'label' => 'popup.form.discount_code',
                 'required' => false,
                 'help' => 'popup.form.discount_code_help',
+                'constraints' => [new Length(max: 255)],
             ])
             ->add('emailCaptureEnabled', CheckboxType::class, [
                 'label' => 'popup.form.email_capture_enabled',
@@ -86,12 +92,15 @@ final class PopupCampaignType extends AbstractType
             ])
             ->add('backgroundColor', ColorType::class, [
                 'label' => 'popup.form.background_color',
+                'constraints' => [$hexColor],
             ])
             ->add('textColor', ColorType::class, [
                 'label' => 'popup.form.text_color',
+                'constraints' => [$hexColor],
             ])
             ->add('buttonColor', ColorType::class, [
                 'label' => 'popup.form.button_color',
+                'constraints' => [$hexColor],
             ])
 
             // Targeting tab fields

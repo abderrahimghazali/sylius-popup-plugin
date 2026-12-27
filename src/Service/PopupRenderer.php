@@ -15,6 +15,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
 
 final class PopupRenderer implements PopupRendererInterface
 {
+    private const MAX_POPUPS_PER_PAGE = 3;
+
     public function __construct(
         private readonly PopupCampaignRepositoryInterface $popupCampaignRepository,
         private readonly Security $security,
@@ -32,7 +34,10 @@ final class PopupRenderer implements PopupRendererInterface
 
         $popups = $this->popupCampaignRepository->findEnabledByTargeting($targetPages, $targetAudience);
 
-        return array_values(array_filter($popups, fn (PopupCampaignInterface $popup) => !$this->wasRecentlyShown($popup)));
+        $popups = array_filter($popups, fn (PopupCampaignInterface $popup) => !$this->wasRecentlyShown($popup));
+
+        // Limit to prevent popup flooding, after dropping the ones this visitor has already seen
+        return \array_slice(array_values($popups), 0, self::MAX_POPUPS_PER_PAGE);
     }
 
     private function wasRecentlyShown(PopupCampaignInterface $popup): bool

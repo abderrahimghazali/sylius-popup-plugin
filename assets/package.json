@@ -1,5 +1,6 @@
 {
     "name": "@abderrahimghazali/sylius-popup-plugin",
+    "version": "1.0.0",
     "symfony": {
         "controllers": {
             "popup": {

@@ -14,6 +14,9 @@ final class SyliusPopupExtension extends Extension implements PrependExtensionIn
 {
     public function load(array $configs, ContainerBuilder $container): void
     {
+        $config = $this->processConfiguration(new Configuration(), $configs);
+        $container->setParameter('sylius_popup.newsletter_subscription', $config['newsletter_subscription']);
+
         $loader = new YamlFileLoader($container, new FileLocator(__DIR__ . '/../../config'));
         $loader->load('services.yaml');
     }

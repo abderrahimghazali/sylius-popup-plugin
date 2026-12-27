@@ -1,6 +1,7 @@
 {% set popups = popup_renderer_get_popups(app.request) %}
 
 {% if popups|length > 0 %}
+{% set has_cart = popup_renderer_has_cart() %}
 <style>
     .sylius-popup-overlay {
         display: none;
@@ -154,9 +155,9 @@
 
 {% for popup in popups %}
     {% if popup.style.value == 'modal' %}
-        {% include '@SyliusPopupPlugin/shop/popup_modal.html.twig' with {popup: popup, has_cart: has_cart|default(false)} %}
+        {% include '@SyliusPopupPlugin/shop/popup_modal.html.twig' with {popup: popup, has_cart: has_cart} %}
     {% else %}
-        {% include '@SyliusPopupPlugin/shop/popup_bar.html.twig' with {popup: popup, has_cart: has_cart|default(false)} %}
+        {% include '@SyliusPopupPlugin/shop/popup_bar.html.twig' with {popup: popup, has_cart: has_cart} %}
     {% endif %}
 {% endfor %}
 {% endif %}

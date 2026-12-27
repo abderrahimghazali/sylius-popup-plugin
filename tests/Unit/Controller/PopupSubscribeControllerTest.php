@@ -103,6 +103,7 @@ final class PopupSubscribeControllerTest extends TestCase
 
         $campaign = new PopupCampaign();
         $campaign->setEnabled(true);
+        $campaign->setEmailCaptureEnabled(true);
         $this->repository->method('find')->willReturn($campaign);
 
         $violation = $this->createMock(\Symfony\Component\Validator\ConstraintViolationInterface::class);
@@ -117,11 +118,55 @@ final class PopupSubscribeControllerTest extends TestCase
     public function testItReturns429WhenRateLimited(): void
     {
         $this->setupRateLimiter(false);
+        $this->setupCsrf(true);
+
+        $campaign = new PopupCampaign();
+        $campaign->setEnabled(true);
+        $campaign->setEmailCaptureEnabled(true);
+        $this->repository->method('find')->willReturn($campaign);
+        $this->validator->method('validate')->willReturn(new ConstraintViolationList());
 
         $request = $this->createJsonRequest(['email' => 'test@example.com']);
         $response = ($this->controller)($request, 1);
 
         $this->assertSame(Response::HTTP_TOO_MANY_REQUESTS, $response->getStatusCode());
+    }
+
+    public function testInvalidSubmissionsDoNotUseUpTheRateLimit(): void
+    {
+        $this->setupCsrf(true);
+        $this->limiter->expects($this->never())->method('consume');
+
+        $campaign = new PopupCampaign();
+        $campaign->setEnabled(true);
+        $campaign->setEmailCaptureEnabled(true);
+        $this->repository->method('find')->willReturn($campaign);
+
+        $violation = $this->createMock(\Symfony\Component\Validator\ConstraintViolationInterface::class);
+        $this->validator->expects($this->once())
+            ->method('validate')
+            ->with('')
+            ->willReturn(new ConstraintViolationList([$violation]));
+
+        // A non-string email is treated as empty instead of reaching the validator as an array
+        $response = ($this->controller)($this->createJsonRequest(['email' => ['a']]), 1);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+    }
+
+    public function testItIgnoresCampaignsWithoutEmailCapture(): void
+    {
+        $this->setupCsrf(true);
+
+        $campaign = new PopupCampaign();
+        $campaign->setEnabled(true);
+        $this->repository->method('find')->willReturn($campaign);
+
+        $this->eventDispatcher->expects($this->never())->method('dispatch');
+
+        $response = ($this->controller)($this->createJsonRequest(['email' => 'test@example.com']), 1);
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode());
     }
 
     public function testItDispatchesEventOnSuccess(): void
@@ -132,6 +177,7 @@ final class PopupSubscribeControllerTest extends TestCase
 
         $campaign = new PopupCampaign();
         $campaign->setEnabled(true);
+        $campaign->setEmailCaptureEnabled(true);
         $this->repository->method('find')->willReturn($campaign);
 
         $this->validator->method('validate')->willReturn(new ConstraintViolationList());
@@ -158,6 +204,7 @@ final class PopupSubscribeControllerTest extends TestCase
 
         $campaign = new PopupCampaign();
         $campaign->setEnabled(true);
+        $campaign->setEmailCaptureEnabled(true);
         $this->repository->method('find')->willReturn($campaign);
 
         $this->validator->method('validate')->willReturn(new ConstraintViolationList());

@@ -5,3 +5,5 @@ popup_admin:
 popup_shop:
     resource: 'routes/shop.yaml'
     prefix: /{_locale}
+    requirements:
+        _locale: ^[a-z]{2}(?:_[A-Z]{2})?$

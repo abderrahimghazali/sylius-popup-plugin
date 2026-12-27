@@ -41,7 +41,7 @@
 
 - **Multiple popup campaigns** — create, enable/disable, and prioritize from the admin panel
 - **4 trigger types:**
-  - Exit intent (mouseleave detection)
+  - Exit intent (cursor leaving the page; on touch devices, scrolling back up)
   - Time on page (configurable delay in seconds)
   - Scroll depth (configurable percentage)
   - Cart abandonment (exit intent only when cart has items)
@@ -50,9 +50,9 @@
 - **Audience targeting** — everyone, guests only, or logged-in users only
 - **2 popup styles** — centered modal with overlay, or fixed bottom bar
 - **Discount codes** — display a copyable code with one-click copy (Clipboard API)
-- **Email capture** — optional email field that POSTs to a dedicated API endpoint and dispatches a `sylius_popup.email_captured` event for 3rd-party integrations
+- **Email capture** — optional email field that subscribes the address to the Sylius newsletter and dispatches a `sylius_popup.email_captured` event for 3rd-party integrations
 - **Full design control** — background color, text color, button color (HTML color picker in admin)
-- **Rate-limited API** — email subscribe endpoint limited to 3 requests/IP/hour
+- **Rate-limited API** — email subscribe endpoint limited to 3 valid submissions/IP/hour
 - **No external JS** — pure vanilla JS via Stimulus controller
 - **Twig hooks** — auto-injects into the shop layout, no template overrides needed
 
@@ -146,6 +146,14 @@ Toggle campaigns on/off directly from the grid.
 
 ### Email Capture Event
 
+By default a captured email is saved as a Sylius customer subscribed to the newsletter (a guest customer is created when the address is new). To handle captures only with your own listener:
+
+```yaml
+# config/packages/sylius_popup.yaml
+sylius_popup:
+    newsletter_subscription: false
+```
+
 When a visitor submits their email, the plugin dispatches:
 
 ```
@@ -185,7 +193,7 @@ Content-Type: application/json
 → 429 { "error": "Too many requests. Please try again later." }
 ```
 
-Rate limited to 3 requests per IP per hour.
+Rate limited to 3 valid submissions per IP per hour.
 
 ## Entity: PopupCampaign
 

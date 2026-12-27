@@ -11,6 +11,17 @@ final class Configuration implements ConfigurationInterface
 {
     public function getConfigTreeBuilder(): TreeBuilder
     {
-        return new TreeBuilder('sylius_popup');
+        $treeBuilder = new TreeBuilder('sylius_popup');
+
+        $treeBuilder->getRootNode()
+            ->children()
+                ->booleanNode('newsletter_subscription')
+                    ->defaultTrue()
+                    ->info('Subscribe emails captured by popups to the Sylius newsletter. Disable it when your own listener handles sylius_popup.email_captured.')
+                ->end()
+            ->end()
+        ;
+
+        return $treeBuilder;
     }
 }

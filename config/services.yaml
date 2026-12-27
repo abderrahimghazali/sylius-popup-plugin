@@ -35,6 +35,7 @@ services:
         arguments:
             $popupCampaignRepository: '@popup.repository.campaign'
             $cache: '@cache.app'
+            $popupSubscribeLimiter: '@limiter.popup_subscribe'
 
     # PopupRenderer service
     Abderrahim\SyliusPopupPlugin\Service\PopupRendererInterface:
@@ -46,4 +47,13 @@ services:
 
     # Twig extension
     Abderrahim\SyliusPopupPlugin\Twig\PopupRendererExtension:
+        arguments:
+            $cartContext: '@sylius.context.cart'
         tags: ['twig.extension']
+
+    # Default handling of captured emails (sylius_popup.newsletter_subscription)
+    Abderrahim\SyliusPopupPlugin\EventListener\NewsletterSubscriptionListener:
+        arguments:
+            $customerRepository: '@sylius.repository.customer'
+            $customerFactory: '@sylius.factory.customer'
+            $enabled: '%sylius_popup.newsletter_subscription%'

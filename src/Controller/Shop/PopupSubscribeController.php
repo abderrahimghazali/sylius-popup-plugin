@@ -101,6 +101,7 @@ final class PopupSubscribeController
 
         // Duplicate email check — skip if already submitted for this campaign (24h TTL)
         $cacheKey = sprintf('popup_sub_%d_%s', $id, hash('sha256', mb_strtolower($email)));
+        /** @var bool $isDuplicate true once the entry was replaced after a successful submission */
         $isDuplicate = $this->cache->get($cacheKey, function (ItemInterface $item) {
             $item->expiresAfter(86400); // 24 hours
 
